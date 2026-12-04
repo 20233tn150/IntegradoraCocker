@@ -2,20 +2,31 @@ package com.ecochain.config;
 
 import com.ecochain.model.Usuario;
 import com.ecochain.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
- * Crea las cuentas base de la demo si todavía no existen.
+ * Crea las cuentas base del sistema si todavía no existen.
  * No depende de ecochain.seed-demo: sin usuarios no se puede entrar al sistema.
+ * Los roles válidos son SUPERADMIN y OPERADOR.
  */
 @Component
 public class UsuarioInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+
+    /** Contraseñas de las cuentas semilla: se sobrescriben por variables de entorno. */
+    @Value("${ecochain.seed.admin-password:admin123}")
+    private String passwordAdmin;
+
+    @Value("${ecochain.seed.operador-password:operador123}")
+    private String passwordOperador;
 
     public UsuarioInitializer(UsuarioRepository usuarioRepository,
                               PasswordEncoder passwordEncoder) {
@@ -26,8 +37,27 @@ public class UsuarioInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        asegurar("Administrador", "admin@ecochain.mx", "admin123", "ADMINISTRADOR");
-        asegurar("Operador de planta", "operador@ecochain.mx", "operador123", "OPERADOR");
+        migrarRolAdministrador();
+        asegurar("Super Administrador", "admin@ecochain.mx", passwordAdmin, "SUPERADMIN");
+        asegurar("Operador de planta", "operador@ecochain.mx", passwordOperador, "OPERADOR");
+    }
+
+    /**
+     * Las bases creadas antes del cambio de rótulo usaban ADMINISTRADOR;
+     * al arrancar se normalizan al nuevo rol SUPERADMIN.
+     */
+    private void migrarRolAdministrador() {
+        List<Usuario> usuarios = usuarioRepository.findAll();
+        boolean huboCambio = false;
+        for (Usuario usuario : usuarios) {
+            if ("ADMINISTRADOR".equalsIgnoreCase(usuario.getRol())) {
+                usuario.setRol("SUPERADMIN");
+                huboCambio = true;
+            }
+        }
+        if (huboCambio) {
+            usuarioRepository.saveAll(usuarios);
+        }
     }
 
     private void asegurar(String nombre, String email, String password, String rol) {

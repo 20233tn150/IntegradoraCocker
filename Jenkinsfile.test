@@ -1,0 +1,72 @@
+// ---------------------------------------------------------------
+// Pipeline de TEST de EcoChain
+// Se dispara con cada push/PR hacia develop.
+// Etapas: pruebas unitarias -> build de imágenes -> despliegue al
+// entorno de test (docker-compose.test.yml).
+// Todas las credenciales viven en Jenkins (credentials), nunca aquí.
+// ---------------------------------------------------------------
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_FILE = 'docker-compose.test.yml'
+        PROJECT_NAME = 'ecochain-test'
+        TEST_HTTP_PORT = '8091'
+
+        // --- Credenciales del entorno de test (Jenkins > Manage Credentials) ---
+        DB_HOST = credentials('ecochain-db-host')
+        DB_USER = credentials('ecochain-db-user')
+        DB_PASSWORD = credentials('ecochain-db-password')
+        ECOCHAIN_SEED_ADMIN_PASSWORD = credentials('ecochain-seed-admin')
+        ECOCHAIN_SEED_OPERADOR_PASSWORD = credentials('ecochain-seed-operador')
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '15'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Pruebas unitarias backend') {
+            steps {
+                // Solo necesita Docker en el agente: Maven corre dentro del contenedor.
+                sh 'docker run --rm -v "$PWD/service:/app" -w /app maven:3.9-eclipse-temurin-17 mvn -B -q test'
+            }
+        }
+
+        stage('Pruebas unitarias frontend') {
+            steps {
+                sh 'docker run --rm -v "$PWD/client:/app" -w /app -e CI=true node:20-alpine sh -c "npm ci && npm test && npm run build"'
+            }
+        }
+
+        stage('Construir imágenes') {
+            steps {
+                sh 'docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" build'
+            }
+        }
+
+        stage('Desplegar a test') {
+            steps {
+                sh 'docker compose -p "$PROJECT_NAME" -f "$COMPOSE_FILE" up -d --remove-orphans'
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo 'FALLÓ el pipeline de TEST de EcoChain: revisar pruebas o despliegue.'
+        }
+        cleanup {
+            // Evita llenar el disco del EC2 con imágenes viejas.
+            sh 'docker system prune -f --filter until=48h || true'
+        }
+    }
+}

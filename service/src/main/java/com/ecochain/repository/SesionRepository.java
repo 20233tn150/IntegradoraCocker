@@ -15,4 +15,7 @@ public interface SesionRepository extends JpaRepository<Sesion, Long> {
     void deleteByToken(String token);
 
     void deleteByExpiraEnBefore(LocalDateTime momento);
+
+    /** Cierra todas las sesiones de un usuario (baja o cambio de contraseña). */
+    void deleteByIdUsuario(Long idUsuario);
 }

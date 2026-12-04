@@ -6,7 +6,7 @@ const CUENTAS_DEMO = [
   {
     usuario: 'admin@ecochain.mx',
     password: 'admin123',
-    rol: 'Administrador',
+    rol: 'SuperAdmin',
     destino: 'Panel ejecutivo, catálogos y salida a reciclaje'
   },
   {

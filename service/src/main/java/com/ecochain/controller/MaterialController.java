@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/materiales")
-@CrossOrigin(origins = "*")
 public class MaterialController {
 
     private final CatalogoService service;
@@ -27,19 +26,19 @@ public class MaterialController {
     }
 
     @PostMapping
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<Material> crear(@Valid @RequestBody Material material) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.crearMaterial(material));
     }
 
     @PutMapping("/{id}")
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public Material actualizar(@PathVariable Long id, @Valid @RequestBody Material material) {
         return service.actualizarMaterial(id, material);
     }
 
     @DeleteMapping("/{id}")
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminarMaterial(id);
         return ResponseEntity.noContent().build();

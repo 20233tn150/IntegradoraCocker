@@ -12,7 +12,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/areas")
-@CrossOrigin(origins = "*")
 public class AreaMaquinaController {
 
     private final CatalogoService service;
@@ -27,19 +26,19 @@ public class AreaMaquinaController {
     }
 
     @PostMapping
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<AreaMaquina> crear(@Valid @RequestBody AreaMaquina area) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.crearArea(area));
     }
 
     @PutMapping("/{id}")
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public AreaMaquina actualizar(@PathVariable Long id, @Valid @RequestBody AreaMaquina area) {
         return service.actualizarArea(id, area);
     }
 
     @DeleteMapping("/{id}")
-    @RequiereRol("ADMINISTRADOR")
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminarArea(id);
         return ResponseEntity.noContent().build();

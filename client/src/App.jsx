@@ -3,6 +3,7 @@ import Dashboard from './modules/Dashboard.jsx'
 import Registro from './modules/Registro.jsx'
 import Catalogos from './modules/Catalogos.jsx'
 import Envios from './modules/Envios.jsx'
+import Usuarios from './modules/Usuarios.jsx'
 import Login from './components/Login.jsx'
 import Icon from './components/Icons.jsx'
 import { api, getToken, setToken } from './api.js'
@@ -10,7 +11,7 @@ import { api, getToken, setToken } from './api.js'
 const MODULOS = [
   {
     id: 'dashboard',
-    roles: ['ADMINISTRADOR'],
+    roles: ['SUPERADMIN'],
     nav: 'Panel',
     titulo: 'Panel ejecutivo',
     subtitulo: 'Dónde se fuga, cuánto cuesta y si la operación está mejorando.',
@@ -18,7 +19,7 @@ const MODULOS = [
   },
   {
     id: 'registro',
-    roles: ['ADMINISTRADOR', 'OPERADOR'],
+    roles: ['SUPERADMIN', 'OPERADOR'],
     nav: 'Registro',
     titulo: 'Registro de merma',
     subtitulo: 'Alta, edición y eliminación de lotes generados en planta.',
@@ -26,7 +27,7 @@ const MODULOS = [
   },
   {
     id: 'catalogos',
-    roles: ['ADMINISTRADOR'],
+    roles: ['SUPERADMIN'],
     nav: 'Catálogos',
     titulo: 'Catálogos y costos',
     subtitulo: 'Áreas, máquinas y costo por kilo: la base para valorizar la pérdida.',
@@ -34,11 +35,19 @@ const MODULOS = [
   },
   {
     id: 'envios',
-    roles: ['ADMINISTRADOR'],
+    roles: ['SUPERADMIN'],
     nav: 'Salida',
     titulo: 'Salida a reciclaje',
     subtitulo: 'Selecciona lotes, regístralos como enviados y anota lo recuperado.',
     icono: 'truck'
+  },
+  {
+    id: 'usuarios',
+    roles: ['SUPERADMIN'],
+    nav: 'Usuarios',
+    titulo: 'Gestión de usuarios',
+    subtitulo: 'Alta, baja y roles de las cuentas del sistema. Solo SuperAdmin.',
+    icono: 'users'
   }
 ]
 
@@ -58,7 +67,44 @@ export default function App() {
   const [avisoSesion, setAvisoSesion] = useState('')
   const [activo, setActivo] = useState('registro')
   const [perfilAbierto, setPerfilAbierto] = useState(false)
+  const [enLinea, setEnLinea] = useState(() => navigator.onLine !== false)
+  const [promptInstalacion, setPromptInstalacion] = useState(null)
+  const [yaInstalada, setYaInstalada] = useState(
+    () =>
+      window.matchMedia?.('(display-mode: standalone)').matches === true ||
+      window.navigator.standalone === true
+  )
   const perfilRef = useRef(null)
+
+  // Modo offline: avisa en la interfaz cuando se pierde la conexión.
+  useEffect(() => {
+    const volver = () => setEnLinea(true)
+    const salir = () => setEnLinea(false)
+    window.addEventListener('online', volver)
+    window.addEventListener('offline', salir)
+    return () => {
+      window.removeEventListener('online', volver)
+      window.removeEventListener('offline', salir)
+    }
+  }, [])
+
+  // PWA: captura el evento para mostrar el botón "Instalar app".
+  useEffect(() => {
+    const ofrecer = (evento) => {
+      evento.preventDefault()
+      setPromptInstalacion(evento)
+    }
+    const instalada = () => {
+      setYaInstalada(true)
+      setPromptInstalacion(null)
+    }
+    window.addEventListener('beforeinstallprompt', ofrecer)
+    window.addEventListener('appinstalled', instalada)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', ofrecer)
+      window.removeEventListener('appinstalled', instalada)
+    }
+  }, [])
 
   useEffect(() => {
     api.onSesionTerminada(() => {
@@ -79,7 +125,7 @@ export default function App() {
   }, [])
 
   const rol = sesion?.usuario.rol || ''
-  const esAdmin = rol === 'ADMINISTRADOR'
+  const esAdmin = rol === 'SUPERADMIN'
   const modulo = MODULOS.find((item) => item.id === activo) || MODULOS[0]
   const visibles = MODULOS.filter((item) => item.roles.includes(rol))
 
@@ -143,6 +189,17 @@ export default function App() {
     if (destino && (esAdmin || destino.roles.includes(rol))) {
       setActivo(id)
     }
+  }
+
+  const instalarApp = async () => {
+    if (!promptInstalacion) return
+    promptInstalacion.prompt()
+    try {
+      await promptInstalacion.userChoice
+    } catch {
+      // El usuario canceló: no pasa nada.
+    }
+    setPromptInstalacion(null)
   }
 
   if (comprobando) {
@@ -219,7 +276,7 @@ export default function App() {
             <span className="user-avatar">{iniciales(usuario.nombre)}</span>
             <span className="user-name-block">
               <strong>{usuario.nombre}</strong>
-              <small>{esAdmin ? 'Administrador' : 'Operador'}</small>
+              <small>{esAdmin ? 'SuperAdmin' : 'Operador'}</small>
             </span>
           </div>
           <button type="button" className="logout-btn" onClick={handleLogout}>
@@ -233,6 +290,16 @@ export default function App() {
       </aside>
 
       <div className="main">
+        {!enLinea && (
+          <div className="offline-banner" role="status">
+            <Icon name="alert" size={15} />
+            <span>
+              Sin conexión: estás viendo los datos guardados en caché. Los cambios no se
+              enviarán hasta que vuelva la red.
+            </span>
+          </div>
+        )}
+
         <header className="topbar">
           <div>
             <p className="eyebrow">EcoChain / {modulo.nav}</p>
@@ -244,7 +311,13 @@ export default function App() {
               <Icon name="calendar" size={15} />
               {fechaLarga}
             </span>
-            {/* <span className="role-chip">{esAdmin ? 'Administrador' : 'Operador'}</span> */}
+            {promptInstalacion && !yaInstalada && (
+              <button type="button" className="btn btn-accent btn-sm install-btn" onClick={instalarApp}>
+                <Icon name="download" size={15} />
+                Instalar app
+              </button>
+            )}
+            {/* <span className="role-chip">{esAdmin ? 'SuperAdmin' : 'Operador'}</span> */}
           </div>
         </header>
 
@@ -253,6 +326,7 @@ export default function App() {
           {activo === 'registro' && <Registro soloLectura={soloLectura} />}
           {activo === 'catalogos' && <Catalogos />}
           {activo === 'envios' && <Envios />}
+          {activo === 'usuarios' && <Usuarios usuarioActual={usuario} />}
         </main>
       </div>
     </div>

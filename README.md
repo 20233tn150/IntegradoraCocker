@@ -10,6 +10,7 @@ MVP de **auditoría interna de merma** para empresas: responde dónde se genera 
 | **Registro de merma** | Alta, edición y eliminación de lotes. Cada lote guarda fecha, área/máquina, material, kilos, motivo y observaciones. El costo se calcula solo. |
 | **Catálogos y costos** | Administra materiales (con costo por kg) y áreas/máquinas. Los registros inactivos dejan de aparecer al capturar merma. |
 | **Salida a reciclaje** | Selecciona lotes en almacén, regístralos como enviados a una recicladora y anota el monto recuperado. |
+| **Gestión de usuarios** | Solo SuperAdmin: alta, edición, activación y baja de cuentas (rol `SUPERADMIN` / `OPERADOR`). |
 
 ### Lógica financiera
 
@@ -67,7 +68,7 @@ docker compose up -d --build
 | Servicio | URL |
 |---|---|
 | Frontend | http://localhost |
-| Backend | http://localhost:8080/api/dashboard |
+| Backend | http://localhost/api/dashboard (el nginx del frontend hace proxy `/api/` → backend) |
 | MySQL | localhost:3306 (db: `ecochain`, user: `root`, pass: `root`) |
 
 > Requiere Docker Desktop instalado y corriendo.
@@ -169,12 +170,16 @@ Ejemplo de `POST /api/envios`:
 
 ## Autenticación y permisos
 
-El sistema funciona con **sesiones por token** y dos roles:
+El sistema funciona con **sesiones por token** y **tres estados de rol** claros:
 
-| Rol | Módulos que ve | Pued hacer |
+| Rol | Módulos que ve | Puede hacer |
 |---|---|---|
+| **SuperAdmin** | Panel ejecutivo, Catálogos y costos, Salida a reciclaje, Usuarios | Todo: catálogos, envíos, panel y gestión de cuentas. |
 | **Operador** | Registro de merma | Alta, edición y eliminación de lotes. Sin ver el dashboard ni ajustar catálogos. |
-| **Administrador** | Panel ejecutivo, Catálogos y costos, Salida a reciclaje | Consultar y ver los datos, nada de registro de merma. |
+
+> Historial: antes el rol se llamaba `ADMINISTRADOR`; al arrancar la app se migra
+> automáticamente a `SUPERADMIN` (ver `UsuarioInitializer`). Hoy solo existen
+> `SUPERADMIN` y `OPERADOR`.
 
 Endpoints de autenticación:
 
@@ -192,8 +197,8 @@ El interceptor de Spring (`AuthInterceptor`) bloquea cualquier `/api/**` sin tok
 ### Usuarios de demo (generados automáticamente si no existen)
 
 ```
-admin@ecochain.mx / admin123          → ADMINISTRADOR
-operador@ecochain.mx / operador123    → OPERADOR
+admin@ecochain.mx / admin123          → **SUPERADMIN**
+operador@ecochain.mx / operador123    → **OPERADOR**
 ```
 
 Cámbialos desde la base de datos en la tabla `usuarios` (columna `password_hash`).
@@ -224,6 +229,6 @@ ecochain.seed-demo=false
 
 - **Hibernate** crea/actualiza el esquema (`ddl-auto=update`); no hace falta ejecutar SQL de tablas.
 - **Gráficas** hechas con SVG puro, sin librerías adicionales.
-- **CORS** habilitado con `@CrossOrigin(origins = "*")`.
-- **Nginx** hace proxy de `/api/` al contenedor `backend` en Docker.
+- **CORS** restringido a los orígenes permitidos (lista separada por comas, vía `APP_CORS_ALLOWED_ORIGINS`; en local: `http://localhost:5173` y `http://localhost`).
+- **Nginx** hace proxy de `/api/` al contenedor `backend` en Docker (y `/ecochain/api/` en el entorno de test). En EC2 el proxy inverso con HTTPS vive en el host (`deploy/nginx-ecochain.conf`).
 - Los errores de negocio (material en uso, lote ya enviado, etc.) regresan `400`, `404` o `409` con un mensaje claro en `message`.

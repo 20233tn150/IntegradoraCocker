@@ -1,0 +1,77 @@
+# ---------------------------------------------------------------
+# EcoChain - Entorno de PRODUCCIÓN (lo despliega Jenkins desde prod)
+#
+# Totalmente aislado del entorno de test:
+#   - Base de datos propia: ecochain_prod (en el MySQL único del equipo)
+#   - Credenciales propias, inyectadas por Jenkins (credentials).
+#   - Frontend en loopback para el proxy inverso del host (HTTPS).
+#   - Sin datos de demostración (ECOCHAIN_SEED_DEMO=false).
+#
+# Uso manual (con el MySQL compartido del equipo corriendo):
+#   DB_HOST=... DB_USER=... DB_PASSWORD=... \
+#   ECOCHAIN_SEED_ADMIN_PASSWORD=... ECOCHAIN_SEED_OPERADOR_PASSWORD=... \
+#   docker compose -p ecochain-prod -f docker-compose.prod.yml up -d --build
+# ---------------------------------------------------------------
+
+services:
+
+  # Crea la base de datos de producción si todavía no existe.
+  db-init:
+    image: mysql:8
+    environment:
+      DB_HOST: ${DB_HOST:?Define DB_HOST apuntando al MySQL compartido del equipo}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:?Define DB_USER (credential de Jenkins)}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD (credential de Jenkins)}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ecochain_prod}
+    extra_hosts:
+      # Permite usar DB_HOST=host.docker.internal si MySQL publica el 3306 en el host.
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ecochain
+    entrypoint:
+      - sh
+      - -c
+      - >
+        mysql -h "$$DB_HOST" -P "$$DB_PORT" -u "$$DB_USER" "-p$$DB_PASSWORD"
+        -e "CREATE DATABASE IF NOT EXISTS $$MYSQL_DATABASE
+        CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+    restart: "no"
+
+  backend:
+    build: ./service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://${DB_HOST:?}:${DB_PORT:-3306}/${MYSQL_DATABASE:-ecochain_prod}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:?}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?}
+      ECOCHAIN_SEED_DEMO: ${ECOCHAIN_SEED_DEMO:-false}
+      ECOCHAIN_SEED_ADMIN_PASSWORD: ${ECOCHAIN_SEED_ADMIN_PASSWORD:?Define la credential del password del SuperAdmin}
+      ECOCHAIN_SEED_OPERADOR_PASSWORD: ${ECOCHAIN_SEED_OPERADOR_PASSWORD:?Define la credential del password del Operador}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - ecochain
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    # Sin puertos publicados: solo lo consume el frontend por la red interna.
+
+  frontend:
+    build: ./client
+    ports:
+      # Loopback: el proxy inverso (nginx del host) lo publica con HTTPS.
+      - "127.0.0.1:${PROD_HTTP_PORT:-8092}:80"
+    networks:
+      - ecochain
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  # Red fija: el MySQL único del equipo se puede conectar a esta red
+  # (docker network connect ecochain-prod-net mysql-compartido)
+  # o usarse vía host.docker.internal si publica el puerto 3306.
+  ecochain:
+    name: ecochain-prod-net

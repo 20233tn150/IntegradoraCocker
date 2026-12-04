@@ -18,7 +18,7 @@ public class Usuario {
     @NotBlank
     private String email;
 
-    /** ADMINISTRADOR | OPERADOR */
+    /** SUPERADMIN | OPERADOR */
     private String rol;
 
     /** Hash BCrypt de la contraseña. */

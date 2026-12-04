@@ -1,4 +1,10 @@
-const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '')
+// En producción se usa una ruta relativa ("api/...") para que la app
+// funcione igual en la raíz del dominio que bajo un prefijo de path
+// (proxy inverso con un solo dominio para los proyectos del equipo).
+const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'api' : '/api')).replace(
+  /\/$/,
+  ''
+)
 
 const TOKEN_KEY = 'ecochain-token'
 
@@ -39,10 +45,18 @@ async function request(path, options = {}) {
     headers.Authorization = `Bearer ${token}`
   }
 
-  const res = await fetch(`${BASE}${path}`, {
-    headers,
-    ...options
-  })
+  const res = await (async () => {
+    try {
+      return await fetch(`${BASE}${path}`, {
+        headers,
+        ...options
+      })
+    } catch {
+      const error = new Error('Sin conexión a internet. Revisa tu red e inténtalo de nuevo.')
+      error.status = 0
+      throw error
+    }
+  })()
 
   if (res.status === 204) return null
 
@@ -104,5 +118,12 @@ export const api = {
     list: () => request('/envios'),
     create: (body) => request('/envios', { method: 'POST', body: JSON.stringify(body) }),
     remove: (id) => request(`/envios/${id}`, { method: 'DELETE' })
+  },
+
+  usuarios: {
+    list: () => request('/usuarios'),
+    create: (body) => request('/usuarios', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/usuarios/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/usuarios/${id}`, { method: 'DELETE' })
   }
 }

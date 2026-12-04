@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/lotes")
-@CrossOrigin(origins = "*")
 public class LoteMermaController {
 
     private final LoteMermaService service;

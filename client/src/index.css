@@ -2160,3 +2160,27 @@ tbody tr:last-child td {
   color: var(--muted);
   user-select: none;
 }
+
+/* =========================================================
+   PWA: banner de modo offline y botón de instalación
+   ========================================================= */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: var(--amber-soft);
+  border-bottom: 1px solid var(--amber);
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.offline-banner svg {
+  flex-shrink: 0;
+  color: var(--amber);
+}
+
+.install-btn {
+  white-space: nowrap;
+}

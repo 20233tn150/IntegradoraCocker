@@ -5,6 +5,9 @@ import react from '@vitejs/plugin-react'
 const API_URL = process.env.VITE_API_URL || 'http://localhost:8080'
 
 export default defineConfig({
+  // Rutas relativas: la app funciona en la raíz del dominio o bajo un
+  // prefijo de path cuando el proxy inverso del EC2 la publica en HTTPS.
+  base: './',
   plugins: [react()],
   server: {
     port: 5173,

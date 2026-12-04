@@ -9,8 +9,7 @@ import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/dashboard")
-@CrossOrigin(origins = "*")
-@RequiereRol("ADMINISTRADOR")
+@RequiereRol("SUPERADMIN")
 public class DashboardController {
 
     private final DashboardService service;

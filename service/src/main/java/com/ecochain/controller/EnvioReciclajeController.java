@@ -13,8 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/envios")
-@CrossOrigin(origins = "*")
-@RequiereRol("ADMINISTRADOR")
+@RequiereRol("SUPERADMIN")
 public class EnvioReciclajeController {
 
     private final EnvioService service;
