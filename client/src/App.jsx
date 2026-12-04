@@ -11,7 +11,7 @@ import { api, getToken, setToken } from './api.js'
 const MODULOS = [
   {
     id: 'dashboard',
-    roles: ['SUPERADMIN'],
+    roles: ['SUPERADMIN', 'SUPERVISOR'],
     nav: 'Panel',
     titulo: 'Panel ejecutivo',
     subtitulo: 'Dónde se fuga, cuánto cuesta y si la operación está mejorando.',
@@ -19,7 +19,7 @@ const MODULOS = [
   },
   {
     id: 'registro',
-    roles: ['SUPERADMIN', 'OPERADOR'],
+    roles: ['SUPERADMIN', 'OPERADOR', 'SUPERVISOR'],
     nav: 'Registro',
     titulo: 'Registro de merma',
     subtitulo: 'Alta, edición y eliminación de lotes generados en planta.',
@@ -27,7 +27,7 @@ const MODULOS = [
   },
   {
     id: 'catalogos',
-    roles: ['SUPERADMIN'],
+    roles: ['SUPERADMIN', 'SUPERVISOR'],
     nav: 'Catálogos',
     titulo: 'Catálogos y costos',
     subtitulo: 'Áreas, máquinas y costo por kilo: la base para valorizar la pérdida.',
@@ -126,8 +126,12 @@ export default function App() {
 
   const rol = sesion?.usuario.rol || ''
   const esAdmin = rol === 'SUPERADMIN'
+  const esSupervisor = rol === 'SUPERVISOR'
   const modulo = MODULOS.find((item) => item.id === activo) || MODULOS[0]
   const visibles = MODULOS.filter((item) => item.roles.includes(rol))
+  // Operador y Supervisor trabajan en modo solo lectura (el Supervisor revisa;
+  // el Operador registra). El SuperAdmin tiene control total.
+  const soloLectura = rol === 'OPERADOR' || esSupervisor
 
   const destinoPorDefecto = (rolActual) =>
     rolActual === 'OPERADOR' ? 'registro' : 'dashboard'
@@ -216,7 +220,6 @@ export default function App() {
   }
 
   const usuario = sesion.usuario
-  const soloLectura = rol !== 'OPERADOR'
 
   return (
     <div className="shell">
@@ -324,7 +327,7 @@ export default function App() {
         <main className="content">
           {activo === 'dashboard' && <Dashboard onNavigate={navegar} />}
           {activo === 'registro' && <Registro soloLectura={soloLectura} />}
-          {activo === 'catalogos' && <Catalogos />}
+          {activo === 'catalogos' && <Catalogos soloLectura={soloLectura} />}
           {activo === 'envios' && <Envios />}
           {activo === 'usuarios' && <Usuarios usuarioActual={usuario} />}
         </main>

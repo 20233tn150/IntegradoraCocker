@@ -175,6 +175,7 @@ El sistema funciona con **sesiones por token** y **tres estados de rol** claros:
 | Rol | Módulos que ve | Puede hacer |
 |---|---|---|
 | **SuperAdmin** | Panel ejecutivo, Catálogos y costos, Salida a reciclaje, Usuarios | Todo: catálogos, envíos, panel y gestión de cuentas. |
+| **Supervisor** | Panel ejecutivo, Catálogos y costos, Registro de merma (solo lectura) | Revisar: gráficas/KPIs, catálogos y lotes registrados. Control, sin registrar merma ni gestionar cuentas. |
 | **Operador** | Registro de merma | Alta, edición y eliminación de lotes. Sin ver el dashboard ni ajustar catálogos. |
 
 > Historial: antes el rol se llamaba `ADMINISTRADOR`; al arrancar la app se migra
@@ -198,6 +199,7 @@ El interceptor de Spring (`AuthInterceptor`) bloquea cualquier `/api/**` sin tok
 
 ```
 admin@ecochain.mx / admin123          → **SUPERADMIN**
+supervisor@ecochain.mx / supervisor123 → **SUPERVISOR**
 operador@ecochain.mx / operador123    → **OPERADOR**
 ```
 

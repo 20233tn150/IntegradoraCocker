@@ -46,6 +46,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?}
       ECOCHAIN_SEED_DEMO: ${ECOCHAIN_SEED_DEMO:-false}
       ECOCHAIN_SEED_ADMIN_PASSWORD: ${ECOCHAIN_SEED_ADMIN_PASSWORD:?Define la credential del password del SuperAdmin}
+      ECOCHAIN_SEED_SUPERVISOR_PASSWORD: ${ECOCHAIN_SEED_SUPERVISOR_PASSWORD:?Define la credential del password del Supervisor}
       ECOCHAIN_SEED_OPERADOR_PASSWORD: ${ECOCHAIN_SEED_OPERADOR_PASSWORD:?Define la credential del password del Operador}
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-}
     extra_hosts:

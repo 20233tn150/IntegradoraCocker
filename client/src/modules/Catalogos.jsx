@@ -9,7 +9,7 @@ import Pagination, { usePagination } from '../components/Pagination.jsx'
 const materialVacio = { nombre: '', categoria: '', costoPorKg: '', activo: true }
 const areaVacia = { nombre: '', tipo: 'AREA', ubicacion: '', responsable: '', activo: true }
 
-export default function Catalogos() {
+export default function Catalogos({ soloLectura = false }) {
   const [materiales, setMateriales] = useState([])
   const [areas, setAreas] = useState([])
   const [loading, setLoading] = useState(true)
@@ -171,6 +171,7 @@ export default function Catalogos() {
             Los inactivos dejan de aparecer al registrar merma.
           </p>
 
+          {!soloLectura && (
           <form className="form-grid form-grid-compact" onSubmit={guardarMaterial}>
             <label className="field">
               <span>Nombre</span>
@@ -226,6 +227,7 @@ export default function Catalogos() {
               </button>
             </div>
           </form>
+          )}
 
           {loading ? (
             <Skeleton rows={4} />
@@ -242,9 +244,9 @@ export default function Catalogos() {
                   </tr>
                 </thead>
                 <tbody>
-                  {materiales.length === 0 ? (
+                      {materiales.length === 0 ? (
                     <tr>
-                      <td colSpan="5"><div className="empty-inline">Agrega tu primer material.</div></td>
+                      <td colSpan={soloLectura ? 4 : 5}><div className="empty-inline">{soloLectura ? 'Sin materiales registrados.' : 'Agrega tu primer material.'}</div></td>
                     </tr>
                   ) : pagMat.slice.map((material) => (
                     <tr key={material.id}>
@@ -257,26 +259,28 @@ export default function Catalogos() {
                         </span>
                       </td>
                       <td>
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={() => editarMaterial(material)}
-                            aria-label={`Editar ${material.nombre}`}
-                            title="Editar"
-                          >
-                            <Icon name="edit" size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn danger"
-                            onClick={() => eliminarMaterial(material)}
-                            aria-label={`Eliminar ${material.nombre}`}
-                            title="Eliminar"
-                          >
-                            <Icon name="trash" size={16} />
-                          </button>
-                        </div>
+                        {!soloLectura && (
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              onClick={() => editarMaterial(material)}
+                              aria-label={`Editar ${material.nombre}`}
+                              title="Editar"
+                            >
+                              <Icon name="edit" size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              onClick={() => eliminarMaterial(material)}
+                              aria-label={`Eliminar ${material.nombre}`}
+                              title="Eliminar"
+                            >
+                              <Icon name="trash" size={16} />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -300,6 +304,7 @@ export default function Catalogos() {
             el material.
           </p>
 
+          {!soloLectura && (
           <form className="form-grid form-grid-compact" onSubmit={guardarArea}>
             <label className="field">
               <span>Nombre</span>
@@ -363,6 +368,7 @@ export default function Catalogos() {
               </button>
             </div>
           </form>
+          )}
 
           {loading ? (
             <Skeleton rows={4} />
@@ -380,9 +386,9 @@ export default function Catalogos() {
                   </tr>
                 </thead>
                 <tbody>
-                  {areas.length === 0 ? (
+                      {areas.length === 0 ? (
                     <tr>
-                      <td colSpan="6"><div className="empty-inline">Agrega tu primera área o máquina.</div></td>
+                      <td colSpan={soloLectura ? 5 : 6}><div className="empty-inline">{soloLectura ? 'Sin áreas o máquinas registradas.' : 'Agrega tu primera área o máquina.'}</div></td>
                     </tr>
                   ) : pagArea.slice.map((area) => (
                     <tr key={area.id}>
@@ -398,26 +404,28 @@ export default function Catalogos() {
                         </span>
                       </td>
                       <td>
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            onClick={() => editarArea(area)}
-                            aria-label={`Editar ${area.nombre}`}
-                            title="Editar"
-                          >
-                            <Icon name="edit" size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn danger"
-                            onClick={() => eliminarArea(area)}
-                            aria-label={`Eliminar ${area.nombre}`}
-                            title="Eliminar"
-                          >
-                            <Icon name="trash" size={16} />
-                          </button>
-                        </div>
+                        {!soloLectura && (
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              onClick={() => editarArea(area)}
+                              aria-label={`Editar ${area.nombre}`}
+                              title="Editar"
+                            >
+                              <Icon name="edit" size={16} />
+                            </button>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              onClick={() => eliminarArea(area)}
+                              aria-label={`Eliminar ${area.nombre}`}
+                              title="Eliminar"
+                            >
+                              <Icon name="trash" size={16} />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

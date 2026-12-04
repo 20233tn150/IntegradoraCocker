@@ -18,6 +18,7 @@ pipeline {
         DB_USER = credentials('ecochain-db-user')
         DB_PASSWORD = credentials('ecochain-db-password')
         ECOCHAIN_SEED_ADMIN_PASSWORD = credentials('ecochain-seed-admin')
+        ECOCHAIN_SEED_SUPERVISOR_PASSWORD = credentials('ecochain-seed-supervisor')
         ECOCHAIN_SEED_OPERADOR_PASSWORD = credentials('ecochain-seed-operador')
     }
 

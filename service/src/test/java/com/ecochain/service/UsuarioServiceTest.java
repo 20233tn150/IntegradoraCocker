@@ -74,6 +74,26 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void crearUsuarioConRolSupervisorSeGuarda() {
+        when(usuarioRepository.findByEmailIgnoreCase("sup@ecochain.mx"))
+                .thenReturn(Optional.empty());
+        when(passwordEncoder.encode("clave12345")).thenReturn("$2a$10$nuevo");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> {
+            Usuario guardado = invocation.getArgument(0);
+            guardado.setId(10L);
+            return guardado;
+        });
+
+        UsuarioAdminResponse respuesta = usuarioService.crear(
+                solicitud("Supervisor", "sup@ecochain.mx", "clave12345", "supervisor"));
+
+        assertEquals(10L, respuesta.id());
+        assertEquals("SUPERVISOR", respuesta.rol());
+        assertTrue(respuesta.activo());
+        verify(passwordEncoder).encode("clave12345");
+    }
+
+    @Test
     void crearUsuarioConCorreoRepetidoEsConflicto() {
         when(usuarioRepository.findByEmailIgnoreCase("admin@ecochain.mx"))
                 .thenReturn(Optional.of(usuario(1L, "SUPERADMIN", true)));

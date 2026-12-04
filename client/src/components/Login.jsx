@@ -10,6 +10,12 @@ const CUENTAS_DEMO = [
     destino: 'Panel ejecutivo, catálogos y salida a reciclaje'
   },
   {
+    usuario: 'supervisor@ecochain.mx',
+    password: 'supervisor123',
+    rol: 'Supervisor',
+    destino: 'Panel ejecutivo, catálogos y registro (revisión)'
+  },
+  {
     usuario: 'operador@ecochain.mx',
     password: 'operador123',
     rol: 'Operador',

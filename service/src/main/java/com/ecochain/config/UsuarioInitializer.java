@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Crea las cuentas base del sistema si todavía no existen.
  * No depende de ecochain.seed-demo: sin usuarios no se puede entrar al sistema.
- * Los roles válidos son SUPERADMIN y OPERADOR.
+ * Los roles válidos son SUPERADMIN, SUPERVISOR y OPERADOR.
  */
 @Component
 public class UsuarioInitializer implements CommandLineRunner {
@@ -24,6 +24,9 @@ public class UsuarioInitializer implements CommandLineRunner {
     /** Contraseñas de las cuentas semilla: se sobrescriben por variables de entorno. */
     @Value("${ecochain.seed.admin-password:admin123}")
     private String passwordAdmin;
+
+    @Value("${ecochain.seed.supervisor-password:supervisor123}")
+    private String passwordSupervisor;
 
     @Value("${ecochain.seed.operador-password:operador123}")
     private String passwordOperador;
@@ -39,6 +42,7 @@ public class UsuarioInitializer implements CommandLineRunner {
     public void run(String... args) {
         migrarRolAdministrador();
         asegurar("Super Administrador", "admin@ecochain.mx", passwordAdmin, "SUPERADMIN");
+        asegurar("Supervisor de planta", "supervisor@ecochain.mx", passwordSupervisor, "SUPERVISOR");
         asegurar("Operador de planta", "operador@ecochain.mx", passwordOperador, "OPERADOR");
     }
 

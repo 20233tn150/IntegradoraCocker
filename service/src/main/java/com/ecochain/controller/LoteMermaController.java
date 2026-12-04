@@ -15,6 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/lotes")
+@RequiereRol({"SUPERADMIN", "OPERADOR", "SUPERVISOR"})
 public class LoteMermaController {
 
     private final LoteMermaService service;

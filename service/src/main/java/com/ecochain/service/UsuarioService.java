@@ -20,15 +20,16 @@ import java.util.Set;
 
 /**
  * Gestión de usuarios del sistema (solo SuperAdmin).
- * Reglas de negocio: correo único, roles válidos (SUPERADMIN u OPERADOR),
+ * Reglas de negocio: correo único, roles válidos (SUPERADMIN, SUPERVISOR y OPERADOR),
  * nunca quedarse sin un SuperAdmin activo y no poder bloquearse a uno mismo.
  */
 @Service
 public class UsuarioService {
 
     public static final String ROL_SUPERADMIN = "SUPERADMIN";
+    public static final String ROL_SUPERVISOR = "SUPERVISOR";
     public static final String ROL_OPERADOR = "OPERADOR";
-    private static final Set<String> ROLES_VALIDOS = Set.of(ROL_SUPERADMIN, ROL_OPERADOR);
+    private static final Set<String> ROLES_VALIDOS = Set.of(ROL_SUPERADMIN, ROL_SUPERVISOR, ROL_OPERADOR);
 
     private final UsuarioRepository usuarioRepository;
     private final SesionRepository sesionRepository;
@@ -155,7 +156,7 @@ public class UsuarioService {
         String normalizado = rol.trim().toUpperCase(Locale.ROOT);
         if (!ROLES_VALIDOS.contains(normalizado)) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Rol no válido: usa SUPERADMIN u OPERADOR");
+                    "Rol no válido: usa SUPERADMIN, SUPERVISOR o OPERADOR");
         }
         return normalizado;
     }
