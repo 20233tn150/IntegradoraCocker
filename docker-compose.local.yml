@@ -1,0 +1,58 @@
+# EcoChain para DESARROLLO LOCAL (MySQL propio). No se usa en la EC2.
+#   docker compose -f docker-compose.local.yml up -d --build
+#   Frontend: http://localhost   API: http://localhost:8080/api   MySQL: 127.0.0.1:3306
+# Los valores por defecto (root/root, admin123...) son solo para tu máquina.
+services:
+  db:
+    image: mysql:8.4
+    container_name: ecochain-local-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-ecochain}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build: ./service
+    container_name: ecochain-local-back
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE:-ecochain}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME:-root}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      ECOCHAIN_SEED_DEMO: ${ECOCHAIN_SEED_DEMO:-true}
+      ECOCHAIN_SEED_ADMIN_PASSWORD: ${ECOCHAIN_SEED_ADMIN_PASSWORD:-admin123}
+      ECOCHAIN_SEED_SUPERVISOR_PASSWORD: ${ECOCHAIN_SEED_SUPERVISOR_PASSWORD:-supervisor123}
+      ECOCHAIN_SEED_OPERADOR_PASSWORD: ${ECOCHAIN_SEED_OPERADOR_PASSWORD:-operador123}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost}
+    ports:
+      # Solo loopback: el navegador llama a la API directamente (el nginx del frontend ya no hace proxy).
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./client
+      args:
+        VITE_BASE: /
+        VITE_API_URL: http://localhost:8080/api
+    container_name: ecochain-local-front
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
