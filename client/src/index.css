@@ -351,8 +351,8 @@ summary:focus-visible {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 20% -10%, rgba(201, 242, 90, 0.2), transparent 44%),
-    radial-gradient(circle at 110% 10%, rgba(23, 74, 54, 0.08), transparent 46%),
+    radial-gradient(circle at 20% -10%, rgba(201, 242, 90, 0.2), transparent 90%),
+    radial-gradient(circle at 110% 10%, rgba(19, 176, 113, 0.4), transparent 90%),
     var(--paper);
   padding: 28px 18px;
 }
@@ -380,9 +380,9 @@ summary:focus-visible {
 
 .login-brand {
   background:
-    radial-gradient(circle at 18% 0%, rgba(201, 242, 90, 0.15), transparent 40%),
+    radial-gradient(circle at 18% 0%, rgba(201, 242, 90, 0.15), transparent 90%),
     linear-gradient(160deg, var(--forest) 0%, var(--forest-2) 75%);
-  color: #eef5ee;
+  color: #f5eeee;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2162,7 +2162,7 @@ tbody tr:last-child td {
 }
 
 /* =========================================================
-   PWA: banner de modo offline y botón de instalación
+   PWA: banner de modo offline y botï¿½n de instalaciï¿½n
    ========================================================= */
 .offline-banner {
   display: flex;
