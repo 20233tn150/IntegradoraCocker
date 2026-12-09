@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { API_BASE as API_URL } from './api.js'
+import { API_BASE as API_URL, mensajeError } from './api.js'
 
 // Componente antiguo (no lo usa App.jsx). Usa la misma ruta de API que api.js.
 
@@ -24,7 +24,10 @@ export default function Dashboard() {
     setError(null)
     try {
       const res = await fetch(`${API_URL}/lotes`)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => null)
+        throw new Error(mensajeError(cuerpo, res.status))
+      }
       const data = await res.json()
       setLotes(data)
     } catch (e) {
@@ -52,7 +55,10 @@ export default function Dashboard() {
           idMaterial: form.idMaterial ? parseInt(form.idMaterial, 10) : null
         })
       })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok) {
+        const cuerpo = await res.json().catch(() => null)
+        throw new Error(mensajeError(cuerpo, res.status))
+      }
       setForm({ ...form, kilos: '', idMaterial: '' })
       await cargarLotes()
     } catch (e) {
