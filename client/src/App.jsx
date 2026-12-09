@@ -11,7 +11,7 @@ import { api, getToken, setToken } from './api.js'
 const MODULOS = [
   {
     id: 'dashboard',
-    roles: ['SUPERADMIN', 'SUPERVISOR'],
+    roles: ['SUPERADMIN'],
     nav: 'Panel',
     titulo: 'Panel ejecutivo',
     subtitulo: 'Dónde se fuga, cuánto cuesta y si la operación está mejorando.',
@@ -35,7 +35,7 @@ const MODULOS = [
   },
   {
     id: 'envios',
-    roles: ['SUPERADMIN'],
+    roles: ['SUPERADMIN', 'SUPERVISOR'],
     nav: 'Salida',
     titulo: 'Salida a reciclaje',
     subtitulo: 'Selecciona lotes, regístralos como enviados y anota lo recuperado.',
@@ -129,12 +129,17 @@ export default function App() {
   const esSupervisor = rol === 'SUPERVISOR'
   const modulo = MODULOS.find((item) => item.id === activo) || MODULOS[0]
   const visibles = MODULOS.filter((item) => item.roles.includes(rol))
-  // Operador y Supervisor trabajan en modo solo lectura (el Supervisor revisa;
-  // el Operador registra). El SuperAdmin tiene control total.
-  const soloLectura = rol === 'OPERADOR' || esSupervisor
+  // Operador registra (CRUD), Supervisor revisa (solo lectura) y SuperAdmin controla.
+  const soloLectura = esSupervisor
 
-  const destinoPorDefecto = (rolActual) =>
-    rolActual === 'OPERADOR' ? 'registro' : 'dashboard'
+  const destinoPorDefecto = (rolActual) => {
+    const moduloPorRol = {
+      SUPERADMIN: 'dashboard',
+      SUPERVISOR: 'registro',
+      OPERADOR: 'registro'
+    }
+    return moduloPorRol[rolActual] || 'registro'
+  }
 
   const destinoInicial = (rolActual) => {
     const param = new URLSearchParams(window.location.search).get('modulo')
@@ -279,7 +284,7 @@ export default function App() {
             <span className="user-avatar">{iniciales(usuario.nombre)}</span>
             <span className="user-name-block">
               <strong>{usuario.nombre}</strong>
-              <small>{esAdmin ? 'SuperAdmin' : 'Operador'}</small>
+              <small>{esAdmin ? 'SuperAdmin' : esSupervisor ? 'Supervisor' : 'Operador'}</small>
             </span>
           </div>
           <button type="button" className="logout-btn" onClick={handleLogout}>
@@ -328,7 +333,7 @@ export default function App() {
           {activo === 'dashboard' && <Dashboard onNavigate={navegar} />}
           {activo === 'registro' && <Registro soloLectura={soloLectura} />}
           {activo === 'catalogos' && <Catalogos soloLectura={soloLectura} />}
-          {activo === 'envios' && <Envios />}
+          {activo === 'envios' && <Envios soloLectura={soloLectura} />}
           {activo === 'usuarios' && <Usuarios usuarioActual={usuario} />}
         </main>
       </div>

@@ -13,7 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/envios")
-@RequiereRol("SUPERADMIN")
+@RequiereRol({"SUPERADMIN", "SUPERVISOR"})
 public class EnvioReciclajeController {
 
     private final EnvioService service;
@@ -33,11 +33,13 @@ public class EnvioReciclajeController {
     }
 
     @PostMapping
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<EnvioResponse> crear(@Valid @RequestBody EnvioRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.crear(request));
     }
 
     @DeleteMapping("/{id}")
+    @RequiereRol("SUPERADMIN")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         service.eliminar(id);
         return ResponseEntity.noContent().build();

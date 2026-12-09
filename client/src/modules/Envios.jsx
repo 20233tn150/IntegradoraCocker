@@ -19,7 +19,7 @@ const formularioVacio = () => ({
   notas: ''
 })
 
-export default function Envios() {
+export default function Envios({ soloLectura = false }) {
   const [disponibles, setDisponibles] = useState([])
   const [envios, setEnvios] = useState([])
   const [seleccion, setSeleccion] = useState([])
@@ -213,6 +213,7 @@ export default function Envios() {
           )}
         </section>
 
+        {!soloLectura && (
         <section className="panel shipment-form">
           <div className="panel-head">
             <div>
@@ -310,6 +311,7 @@ export default function Envios() {
             </button>
           </form>
         </section>
+        )}
       </div>
 
       <section className="panel">
@@ -352,6 +354,7 @@ export default function Envios() {
                           {fmtMoney(Math.abs(neto))}
                         </em>
                       </div>
+                      {!soloLectura && (
                       <button
                         type="button"
                         className="icon-btn danger"
@@ -361,6 +364,7 @@ export default function Envios() {
                       >
                         <Icon name="trash" size={16} />
                       </button>
+                      )}
                     </header>
 
                     <details>

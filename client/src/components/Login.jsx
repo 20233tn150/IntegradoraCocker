@@ -2,27 +2,6 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import Icon from './Icons.jsx'
 
-const CUENTAS_DEMO = [
-  {
-    usuario: 'admin@ecochain.mx',
-    password: 'admin123',
-    rol: 'SuperAdmin',
-    destino: 'Panel ejecutivo, catálogos y salida a reciclaje'
-  },
-  {
-    usuario: 'supervisor@ecochain.mx',
-    password: 'supervisor123',
-    rol: 'Supervisor',
-    destino: 'Panel ejecutivo, catálogos y registro (revisión)'
-  },
-  {
-    usuario: 'operador@ecochain.mx',
-    password: 'operador123',
-    rol: 'Operador',
-    destino: 'Registro de merma'
-  }
-]
-
 export default function Login({ onLogin, aviso }) {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
@@ -42,11 +21,6 @@ export default function Login({ onLogin, aviso }) {
     } finally {
       setCargando(false)
     }
-  }
-
-  const usarDemo = (cuenta) => {
-    setForm({ email: cuenta.usuario, password: cuenta.password })
-    setError('')
   }
 
   return (
@@ -72,10 +46,6 @@ export default function Login({ onLogin, aviso }) {
                 <Icon name="check" size={15} /> Reporte de pérdida neta
               </li>
             </ul>
-            <p className="login-credenciales">
-              Demo: <strong>admin@ecochain.mx / admin123</strong> ·{' '}
-              <strong>operador@ecochain.mx / operador123</strong>
-            </p>
           </div>
         </section>
 
@@ -125,20 +95,6 @@ export default function Login({ onLogin, aviso }) {
             </button>
           </form>
 
-          <div className="login-demo">
-            <span className="login-demo-tag">Cuentas de demo</span>
-            {CUENTAS_DEMO.map((cuenta) => (
-              <button
-                key={cuenta.usuario}
-                type="button"
-                className="btn btn-ghost btn-sm login-demo-btn"
-                onClick={() => usarDemo(cuenta)}
-              >
-                {cuenta.rol}
-                <small>{cuenta.usuario}</small>
-              </button>
-            ))}
-          </div>
         </section>
       </div>
     </div>
