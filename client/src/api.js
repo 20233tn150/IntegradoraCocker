@@ -36,6 +36,21 @@ function query(params = {}) {
   return '?' + new URLSearchParams(entries).toString()
 }
 
+const MENSAJES_ERROR = {
+  0: 'Sin conexión a internet. Revisa tu red e inténtalo de nuevo.',
+  400: 'Los datos enviados no son válidos. Revisa los campos e intenta de nuevo.',
+  401: 'Sesión no válida o no autorizada. Inicia sesión de nuevo.',
+  403: 'No tienes permisos para realizar esta acción.',
+  404: 'No se encontró la información solicitada.',
+  409: 'No se pudo completar la operación por un conflicto con datos existentes.',
+  500: 'Error interno del servidor. Intenta de nuevo en unos momentos.'
+}
+
+export function mensajeError(data = null, status = 0) {
+  if (status === 0) return MENSAJES_ERROR[0]
+  return data?.message || MENSAJES_ERROR[status] || MENSAJES_ERROR[500]
+}
+
 async function request(path, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
@@ -73,7 +88,7 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data?.message || `Error HTTP ${res.status}`)
+    const err = new Error(mensajeError(data, res.status))
     err.status = res.status
     throw err
   }
