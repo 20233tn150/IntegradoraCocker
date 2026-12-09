@@ -1,12 +1,16 @@
-// En producción se usa una ruta relativa ("api/...") para que la app
-// funcione igual en la raíz del dominio que bajo un prefijo de path
-// (proxy inverso con un solo dominio para los proyectos del equipo).
-const BASE = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'api' : '/api')).replace(
+// Ruta base de la API. VITE_API_URL la fija el build según el ambiente
+// (p. ej. /ecochain-api en prod, /ecochain-test-api en test: el edge-proxy la
+// reescribe a /api/...). Sin VITE_API_URL se usa "<BASE_URL>api", que en
+// desarrollo es /api (proxy de Vite hacia el backend local).
+export const API_BASE = (import.meta.env.VITE_API_URL || `${import.meta.env.BASE_URL}api`).replace(
   /\/$/,
   ''
 )
+const BASE = API_BASE
 
-const TOKEN_KEY = 'ecochain-token'
+// Test y prod comparten dominio (y localStorage): la clave incluye la ruta
+// pública de la app para que las sesiones no se mezclen.
+const TOKEN_KEY = `ecochain-token:${import.meta.env.BASE_URL}`
 
 let token = window.localStorage.getItem(TOKEN_KEY) || ''
 let handlerDeSesionTerminada = () => {}
