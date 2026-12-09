@@ -2,7 +2,17 @@
 
 MVP de **auditoría interna de merma** para empresas: responde dónde se genera el desperdicio, cuánto dinero cuesta y si la operación está mejorando.
 
-## Los 4 módulos
+## ¿Qué es EcoChain?
+
+EcoChain es una herramienta de **auditoría interna de merma**: captura los lotes de material que se desperdiciaron, calcula el costo de la pérdida y cierra el ciclo al registrar el envío de los lotes recuperables a una recicladora.
+
+- **Registro de merma**: captura de lotes (fecha, origen, material, kilos, motivo, observaciones) con costo calculado.
+- **Salida a reciclaje**: envío de lotes desde almacén y registro del monto recuperado.
+- **Panel ejecutivo**: KPIs, comparativas y puntos críticos.
+- **Catálogos y costos**: catálogos base para valorizar la pérdida.
+- **Gestión de usuarios**: control de cuentas y roles.
+
+## Los módulos
 
 | Módulo | Qué hace |
 |---|---|
@@ -10,7 +20,7 @@ MVP de **auditoría interna de merma** para empresas: responde dónde se genera 
 | **Registro de merma** | Alta, edición y eliminación de lotes. Cada lote guarda fecha, área/máquina, material, kilos, motivo y observaciones. El costo se calcula solo. |
 | **Catálogos y costos** | Administra materiales (con costo por kg) y áreas/máquinas. Los registros inactivos dejan de aparecer al capturar merma. |
 | **Salida a reciclaje** | Selecciona lotes en almacén, regístralos como enviados a una recicladora y anota el monto recuperado. |
-| **Gestión de usuarios** | Solo SuperAdmin: alta, edición, activación y baja de cuentas (rol `SUPERADMIN` / `OPERADOR`). |
+| **Gestión de usuarios** | Solo SuperAdmin: alta, edición, activación y baja de cuentas (rol `SUPERADMIN` / `SUPERVISOR` / `OPERADOR`). |
 
 ### Lógica financiera
 
@@ -174,13 +184,13 @@ El sistema funciona con **sesiones por token** y **tres estados de rol** claros:
 
 | Rol | Módulos que ve | Puede hacer |
 |---|---|---|
-| **SuperAdmin** | Panel ejecutivo, Catálogos y costos, Salida a reciclaje, Usuarios | Todo: catálogos, envíos, panel y gestión de cuentas. |
-| **Supervisor** | Panel ejecutivo, Catálogos y costos, Registro de merma (solo lectura) | Revisar: gráficas/KPIs, catálogos y lotes registrados. Control, sin registrar merma ni gestionar cuentas. |
-| **Operador** | Registro de merma | Alta, edición y eliminación de lotes. Sin ver el dashboard ni ajustar catálogos. |
+| **SuperAdmin** | Panel ejecutivo, Catálogos y costos, Salida a reciclaje, Usuarios, Registro de merma | Todo: catálogos, envíos, panel, registro y gestión de cuentas. |
+| **Supervisor** | Catálogos y costos, Registro de merma (solo lectura), Salida a reciclaje (solo lectura) | Revisar: catálogos, lotes y envíos registrados. Control sin registrar ni editar. |
+| **Operador** | Registro de merma | Alta, edición y eliminación de lotes (registrar la merma). Sin ver el panel ni ajustar catálogos. |
 
 > Historial: antes el rol se llamaba `ADMINISTRADOR`; al arrancar la app se migra
-> automáticamente a `SUPERADMIN` (ver `UsuarioInitializer`). Hoy solo existen
-> `SUPERADMIN` y `OPERADOR`.
+> automáticamente a `SUPERADMIN` (ver `UsuarioInitializer`). Hoy existen los tres
+> roles: `SUPERADMIN`, `SUPERVISOR` y `OPERADOR`.
 
 Endpoints de autenticación:
 
@@ -191,7 +201,7 @@ POST /api/auth/logout
 ```
 
 - El token se guarda en `localStorage` y se envía en el header `Authorization: Bearer ...` (token devuelto en el login).
-- Debe iniciar sesión con las credenciales de demo (o con las de un usuario real, creado directamente en la base de datos `usuarios`).
+- Debe iniciar sesión con las credenciales de su cuenta (SuperAdmin, Supervisor u Operador).
 
 El interceptor de Spring (`AuthInterceptor`) bloquea cualquier `/api/**` sin token, y la anotación `@RequiereRol` restringe cada acción (casos de rol incorrecto se devuelven con `{"status":403,"error":"Forbidden","message":"..."}`).
 

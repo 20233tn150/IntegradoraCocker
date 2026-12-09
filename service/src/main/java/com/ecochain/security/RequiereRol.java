@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 
 /**
  * Restringe un endpoint (o todo un controlador) a uno o varios roles.
- * Los roles válidos hoy son SUPERADMIN y OPERADOR.
+ * Los roles válidos son SUPERADMIN, SUPERVISOR y OPERADOR.
  */
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
