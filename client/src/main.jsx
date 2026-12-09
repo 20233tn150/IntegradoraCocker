@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import { API_BASE } from './api.js'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -13,10 +14,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 // (en desarrollo Vite ya sirve los archivos y el SW ensuciaría la caché).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    // Ruta relativa: el scope queda limitado a la ubicación de la app
-    // (raíz o prefijo del proxy inverso) sin pisar a otros proyectos.
-    navigator.serviceWorker.register('sw.js').catch(() => {
-      // Sin service worker la app sigue funcionando, solo pierde el modo offline.
-    })
+    // Se registra bajo la ruta pública de la app (BASE_URL): el scope queda
+    // limitado a /ecochain/ o /ecochain-test/ sin pisar a otros proyectos.
+    // Se le pasa la ruta de la API para que sepa qué peticiones cachear.
+    const base = import.meta.env.BASE_URL
+    navigator.serviceWorker
+      .register(`${base}sw.js?api=${encodeURIComponent(API_BASE)}`, { scope: base })
+      .catch(() => {
+        // Sin service worker la app sigue funcionando, solo pierde el modo offline.
+      })
   })
 }

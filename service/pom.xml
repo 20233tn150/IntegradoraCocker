@@ -46,6 +46,12 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- /actuator/health para el healthcheck del contenedor (incluye la conexión a MySQL) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- MySQL -->
         <dependency>
             <groupId>com.mysql</groupId>

@@ -1,66 +1,52 @@
+# Despliegue de EcoChain en la EC2 compartida (un proyecto de compose por ambiente: ecochain-test y ecochain-prod).
+# - Sin "ports": nada se publica en el host. Solo el proxy inverso compartido (edge-proxy) recibe tráfico:
+#     /ecochain/      -> ecochain-prod-front   |  /ecochain-api/      -> ecochain-prod-back (llega como /api/...)
+#     /ecochain-test/ -> ecochain-test-front   |  /ecochain-test-api/ -> ecochain-test-back
+# - Cada ambiente usa su PROPIA red (ecochain-<STAGE>-net), creada por scripts/preparar-red-y-bd.sh,
+#   a la que también se conectan edge-proxy y shared-mysql. Test y prod no se ven entre sí.
+# - Cada ambiente usa su propia base de datos y su propio usuario en el MySQL compartido (shared-mysql).
+# - Las variables vienen del archivo del ambiente (en Jenkins: Secret file ecochain-env-test / ecochain-env-prod).
+# Desarrollo local con MySQL propio: docker-compose.local.yml
 services:
-
-  # ---------------------------------------------------------------
-  # 1) Base de datos MySQL 8
-  #    (solo para desarrollo local; en EC2 se usa el contenedor
-  #     único de MySQL del equipo con las 3 bases de datos)
-  # ---------------------------------------------------------------
-  db:
-    image: mysql:8
-    container_name: ecochain-db
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-ecochain}
-    ports:
-      # Solo accesible desde esta máquina (loopback): en EC2 los puertos
-      # de contenedores no se publican en el host (cláusula [4]).
-      - "127.0.0.1:3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-    restart: unless-stopped
-
-  # ---------------------------------------------------------------
-  # 2) Backend Spring Boot
-  # ---------------------------------------------------------------
   backend:
     build: ./service
-    container_name: ecochain-backend
-    # Sin puertos publicados: el backend vive en la red interna de docker y
-    # solo lo consume el contenedor nginx del frontend (proxy /api/).
-    # Así no se publica ningún puerto de app en el host (cláusula [4] de la
-    # rúbrica): los únicos puertos publicados en el host son el del frontend
-    # (80) y el de MySQL en loopback (3306). El 8080 queda reservado para Jenkins.
+    container_name: ecochain-${STAGE:?Define STAGE (test o prod)}-back
+    restart: unless-stopped
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE:-ecochain}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME:-root}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      ECOCHAIN_SEED_DEMO: ${ECOCHAIN_SEED_DEMO:-true}
-      ECOCHAIN_SEED_ADMIN_PASSWORD: ${ECOCHAIN_SEED_ADMIN_PASSWORD:-admin123}
-      ECOCHAIN_SEED_SUPERVISOR_PASSWORD: ${ECOCHAIN_SEED_SUPERVISOR_PASSWORD:-supervisor123}
-      ECOCHAIN_SEED_OPERADOR_PASSWORD: ${ECOCHAIN_SEED_OPERADOR_PASSWORD:-operador123}
-      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost}
-    depends_on:
-      db:
-        condition: service_healthy   # espera a que el healthcheck de MySQL pase
-    restart: unless-stopped
+      SPRING_DATASOURCE_URL: jdbc:mysql://shared-mysql:3306/${DB_NAME:?Define DB_NAME}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:?Define DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      ECOCHAIN_SEED_DEMO: ${ECOCHAIN_SEED_DEMO:-false}
+      ECOCHAIN_SEED_ADMIN_PASSWORD: ${ECOCHAIN_SEED_ADMIN_PASSWORD:?Define ECOCHAIN_SEED_ADMIN_PASSWORD}
+      ECOCHAIN_SEED_SUPERVISOR_PASSWORD: ${ECOCHAIN_SEED_SUPERVISOR_PASSWORD:?Define ECOCHAIN_SEED_SUPERVISOR_PASSWORD}
+      ECOCHAIN_SEED_OPERADOR_PASSWORD: ${ECOCHAIN_SEED_OPERADOR_PASSWORD:?Define ECOCHAIN_SEED_OPERADOR_PASSWORD}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:?Define APP_CORS_ALLOWED_ORIGINS}
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx224m -XX:MaxMetaspaceSize=128m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+    mem_limit: 448m
+    healthcheck:
+      # busybox wget (imagen alpine): falla si /actuator/health no responde 200 (incluye la conexión a MySQL).
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    networks: [app]
 
-  # ---------------------------------------------------------------
-  # 3) Frontend React/Vite servido con Nginx
-  # ---------------------------------------------------------------
   frontend:
-    build: ./client
-    container_name: ecochain-frontend
-    ports:
-      - "80:80"
-    depends_on:
-      - backend
+    build:
+      context: ./client
+      args:
+        VITE_BASE: ${PUBLIC_BASE:?Define PUBLIC_BASE}
+        VITE_API_URL: ${PUBLIC_API:?Define PUBLIC_API}
+    container_name: ecochain-${STAGE}-front
     restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 32m
+    networks: [app]
 
-volumes:
-  mysql_data:
+networks:
+  app:
+    name: ecochain-${STAGE}-net
+    external: true

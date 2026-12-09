@@ -17,6 +17,7 @@ client/.vite/
 .env
 .env.*
 !.env.example
+!.env.*.example
 *.log
 
 # ---------- OS junk ----------
