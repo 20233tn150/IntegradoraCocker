@@ -2,13 +2,21 @@
  * EcoChain - Service Worker (PWA)
  *
  * - Instalable: el app shell queda guardado en caché.
- * - Modo offline: las navegaciones y los GET de /api/ se sirven desde
+ * - Modo offline: las navegaciones y los GET de la API se sirven desde
  *   la caché cuando no hay red (se muestra el último dato cargado).
  * - Peticiones que NO son GET: nunca se cachean; si no hay red se
  *   responde un error 503 con mensaje claro para que la interfaz lo
  *   muestre al usuario.
  */
-const CACHE = 'ecochain-v1'
+const CACHE = 'ecochain-v2'
+
+// Ruta de la API (la pasa main.jsx en ?api=...). Puede ser absoluta
+// (/ecochain-api) o relativa; se resuelve contra la URL del service worker.
+const API_PATH = new URL(
+  new URL(self.location.href).searchParams.get('api') || 'api',
+  self.location.href
+).pathname.replace(/\/$/, '')
+const esApi = (url) => url.pathname === API_PATH || url.pathname.startsWith(`${API_PATH}/`)
 
 // Rutas relativas al service worker: así la caché funciona igual en la
 // raíz del dominio que bajo un prefijo de path (proxy inverso).
@@ -50,7 +58,10 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((claves) =>
         Promise.all(
-          claves.filter((clave) => clave !== CACHE).map((clave) => caches.delete(clave))
+          // Solo borra cachés viejas de EcoChain: el dominio es compartido con otras apps.
+          claves
+            .filter((clave) => clave.startsWith('ecochain-') && clave !== CACHE)
+            .map((clave) => caches.delete(clave))
         )
       )
       .then(() => self.clients.claim())
@@ -87,7 +98,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // -------------------------------------------------- API en GET
-  if (url.pathname.includes('/api/')) {
+  if (esApi(url)) {
     event.respondWith(
       fetch(request)
         .then((respuesta) => {
