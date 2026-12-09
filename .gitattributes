@@ -1,0 +1,14 @@
+# Todo el texto con saltos LF (los .sh y el Jenkinsfile se ejecutan en Linux).
+* text=auto eol=lf
+
+# Binarios: sin conversión de saltos de línea ni diff de texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.jar binary

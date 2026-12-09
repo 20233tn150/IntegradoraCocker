@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-// En Docker/Nginx el proxy redirige /api al contenedor "backend".
-// En local (npm run dev) el proxy de Vite hace lo mismo hacia localhost:8080.
-const API_URL = import.meta.env.VITE_API_URL || '/api'
+import { API_BASE as API_URL } from './api.js'
+
+// Componente antiguo (no lo usa App.jsx). Usa la misma ruta de API que api.js.
 
 const ESTADOS = ['PENDIENTE', 'EN_REVISION', 'APROBADO', 'RECHAZADO']
 
