@@ -64,21 +64,24 @@ http://localhost:5173/?modulo=envios
 ## Estructura
 
 ```
-/docker-compose.yml
+/docker-compose.yml        -> despliegue en la EC2 (un ambiente, STAGE=test|prod)
+/docker-compose.local.yml  -> desarrollo local con MySQL propio
 /client/   -> React + Vite (Nginx en Docker, puerto 80)
 /service/  -> Spring Boot 3 / Java 17 (puerto 8080)
+/scripts/  -> preparación de red/BD e integración (Jenkins)
+/infra/proxy/ecochain.conf -> rutas para el edge-proxy de la EC2
 ```
 
 ## Levantar todo con Docker
 
 ```bash
-docker compose up -d --build
+docker compose -f docker-compose.local.yml up -d --build
 ```
 
 | Servicio | URL |
 |---|---|
 | Frontend | http://localhost |
-| Backend | http://localhost/api/dashboard (el nginx del frontend hace proxy `/api/` → backend) |
+| Backend | http://localhost:8080/api/dashboard (el navegador llama directo a la API) |
 | MySQL | localhost:3306 (db: `ecochain`, user: `root`, pass: `root`) |
 
 > Requiere Docker Desktop instalado y corriendo.
@@ -242,5 +245,30 @@ ecochain.seed-demo=false
 - **Hibernate** crea/actualiza el esquema (`ddl-auto=update`); no hace falta ejecutar SQL de tablas.
 - **Gráficas** hechas con SVG puro, sin librerías adicionales.
 - **CORS** restringido a los orígenes permitidos (lista separada por comas, vía `APP_CORS_ALLOWED_ORIGINS`; en local: `http://localhost:5173` y `http://localhost`).
-- **Nginx** hace proxy de `/api/` al contenedor `backend` en Docker (y `/ecochain/api/` en el entorno de test). En EC2 el proxy inverso con HTTPS vive en el host (`deploy/nginx-ecochain.conf`).
+- **Nginx** del frontend solo sirve la SPA (fallback a `index.html`); la API no pasa por él. En la EC2 el HTTPS y el enrutado los hace el `edge-proxy` compartido (`infra/proxy/ecochain.conf`).
 - Los errores de negocio (material en uso, lote ya enviado, etc.) regresan `400`, `404` o `409` con un mensaje claro en `message`.
+
+## Despliegue en la EC2
+
+Todo corre en la EC2 compartida detrás del `edge-proxy` (único contenedor que publica 80/443). Los contenedores de EcoChain no publican puertos y usan `shared-mysql`.
+
+| Ambiente | Rama / job Jenkins | Frontend | API (llega al backend como `/api/...`) | Base de datos |
+|---|---|---|---|---|
+| test | `test` / `ecochain-test` | https://erick-ss.duckdns.org/ecochain-test/ | `/ecochain-test-api/` | `ecochain_test` (usuario `ecochain_test_user`) |
+| prod | `prod` / `ecochain-prod` | https://erick-ss.duckdns.org/ecochain/ | `/ecochain-api/` | `ecochain` (usuario `ecochain_prod_user`) |
+
+Flujo de ramas: `develop` → PR → `test` → PR → `prod`. Los dos jobs usan el mismo `Jenkinsfile` (Pipeline desde SCM) y el ambiente sale del nombre del job. Disparo por webhook de GitHub (`http://IP_EC2:8080/github-webhook/`).
+
+Credentials de Jenkins:
+
+| ID | Tipo | Contenido |
+|---|---|---|
+| `ecochain-env-test` | Secret file | copia de `.env.test.example` con valores reales |
+| `ecochain-env-prod` | Secret file | copia de `.env.prod.example` con valores reales |
+| `mysql-root-password` | Secret text | contraseña root de `shared-mysql` |
+
+Etapas: validar ambiente (y que `STAGE` del Secret file coincida) → `docker build --target test ./service` (JUnit + integración con H2) → `docker build --target test ./client` (vitest) → `scripts/preparar-red-y-bd.sh` (red `ecochain-<ambiente>-net`, conecta `edge-proxy` y `shared-mysql`, crea BD y usuario) → `docker compose -p ecochain-<ambiente> ... up -d --wait` → solo en test, `scripts/prueba-integracion.sh` (login real por la red del ambiente) → smoke test por el proxy (`PUBLIC_BASE` responde y `PUBLIC_API/auth/me` responde < 500).
+
+Una sola vez en la EC2: copiar `infra/proxy/ecochain.conf` a `~/infra/proxy/apps/ecochain.conf` y recargar el proxy (`docker exec edge-proxy nginx -t && docker exec edge-proxy nginx -s reload`).
+
+Las cuentas semilla (`admin@`, `supervisor@` y `operador@ecochain.mx`) toman su contraseña de `ECOCHAIN_SEED_*_PASSWORD` del Secret file, solo la primera vez que se crean.
