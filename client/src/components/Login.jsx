@@ -30,23 +30,7 @@ export default function Login({ onLogin, aviso }) {
           <span className="login-brand-mark">
             <Icon name="leaf" size={28} />
           </span>
-          <div>
-            <h1>EcoChain</h1>
-            <p className="login-tagline">
-              Auditoría interna de merma · tu rol define lo que ves
-            </p>
-            <ul className="login-bullets">
-              <li>
-                <Icon name="check" size={15} /> Kg y el costo real de cada lote
-              </li>
-              <li>
-                <Icon name="check" size={15} /> Áreas y máquinas de fuga
-              </li>
-              <li>
-                <Icon name="check" size={15} /> Reporte de pérdida neta
-              </li>
-            </ul>
-          </div>
+          
         </section>
 
         <section className="login-form-panel">
